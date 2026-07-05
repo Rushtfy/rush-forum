@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import defUser from '../../assets/default_user.jpg';
 import { AuthContext } from '../context/AuthContext';
 import { ChatContext } from '../context/ChatContext';
 import './messageModel.scss';
@@ -35,9 +36,9 @@ const MessageModel = ({ message }) => {
     return (
         <div ref={ref} className={`message ${message.senderId === currentUser.uid && "owner"}`}>
             <div className='messageInfo'>
-                <img 
-                    src={message.senderId === currentUser.uid ? currentUserPhotoURL : userPhotoURL || "default-photo-url.jpg"} 
-                    alt="sender" 
+                <img
+                    src={(message.senderId === currentUser.uid ? currentUserPhotoURL : userPhotoURL) || defUser}
+                    alt="sender"
                 />
                 <span>{date}</span>
             </div>

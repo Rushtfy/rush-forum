@@ -31,16 +31,17 @@ const Router = () => {
                         <Discussions />
                     </ProtectedRoute>
                 } />
-                <Route path='/admin' element={<AdminPanel />} />
+                <Route path='/admin' element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
                 <Route path='/register' element={<Register />} />
                 <Route path='/login' element={<Login />} />
-                <Route path='/create' element={<StartDiscussion />} />
-                <Route path='/postDetail/:ownerUid/:id' element={<PostDetail />} />
-                <Route path='/profile/:uid' element={<Profile />} />
-                <Route path='/chat' element={<Chat />} />
-                <Route path='/settings' element={<Settings />} />
-                <Route path='/following' element={<FollowPosts />} />
-                <Route path='/category/:tag' element={<CategoriesPost />} />
+                <Route path='/create' element={<ProtectedRoute><StartDiscussion /></ProtectedRoute>} />
+                <Route path='/postDetail/:ownerUid/:id' element={<ProtectedRoute><PostDetail /></ProtectedRoute>} />
+                <Route path='/profile/:uid' element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                <Route path='/chat' element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+                <Route path='/settings' element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path='/following' element={<ProtectedRoute><FollowPosts /></ProtectedRoute>} />
+                <Route path='/category/:tag' element={<ProtectedRoute><CategoriesPost /></ProtectedRoute>} />
+                <Route path='*' element={<Navigate to="/" />} />
             </Routes>
         </BrowserRouter>
     );

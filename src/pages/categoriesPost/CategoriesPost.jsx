@@ -42,12 +42,12 @@ const CategoriesPost = () => {
         };
 
         fetchCategoriesPosts();
-    }, [currentUser?.uid]);
+    }, [currentUser?.uid, tag]);
 
     return (
         <Layout>
             <div className='CategoriesPostContainer'>
-                <h1>Category</h1>
+                <h1>Category: {tag}</h1>
 
                 {loading ? (
                     <div>

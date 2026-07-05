@@ -1,5 +1,6 @@
-import { faArrowDown, faArrowUp, faBookmark, faCommentDots, faEllipsis, faFlag, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDown, faArrowUp, faBookmark, faCommentDots, faEllipsis, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import DOMPurify from 'dompurify';
 import { arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, getDocs, updateDoc } from 'firebase/firestore';
 import { useContext, useEffect, useState } from 'react';
 import ReactQuill from 'react-quill-new';
@@ -274,7 +275,6 @@ const PostDetail = () => {
                                 <FontAwesomeIcon icon={faEllipsis} onClick={toggleDropdown} className='threeDots' />
                                 {dropdown && (
                                     <div className="dropdownContent">
-                                        <p><FontAwesomeIcon icon={faFlag} />Report</p>
                                         <p onClick={savePost}><FontAwesomeIcon icon={faBookmark} />Save</p>
                                         {item.ownerUid === currentUser?.uid && (
                                             <p onClick={deletePost}><FontAwesomeIcon icon={faTrash} />Delete</p>
@@ -285,7 +285,7 @@ const PostDetail = () => {
                         </div>
                         <h2 className='discussionTextTitle'>{item?.title}</h2>
                         {item?.content ? (
-                            <p className='discussionTextBody' dangerouslySetInnerHTML={{ __html: item?.content }}></p>
+                            <p className='discussionTextBody' dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item?.content || "") }}></p>
                         ) : (
                             <div className="contentSkeleton skeleton"></div>
                         )}
@@ -303,7 +303,7 @@ const PostDetail = () => {
                                     className={disliked ? 'liked' : ''}
                                 />
                             </div>
-                            <p className='commentCounter'><FontAwesomeIcon icon={faCommentDots} />{item && Object.keys(item?.comments).length || 0}</p>
+                            <p className='commentCounter'><FontAwesomeIcon icon={faCommentDots} />{Object.keys(item?.comments || {}).length}</p>
                         </div>
                     </div>
                 </div>

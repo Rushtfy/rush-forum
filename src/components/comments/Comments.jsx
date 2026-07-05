@@ -1,5 +1,6 @@
-import { faArrowDown, faArrowUp, faEllipsis, faFlag, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDown, faArrowUp, faEllipsis, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import DOMPurify from 'dompurify';
 import { deleteField, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useContext, useEffect, useState } from 'react';
 import defUser from '../../assets/default_user.jpg';
@@ -33,8 +34,8 @@ const Comments = ({ item, post, setComments }) => {
 
     const handleVote = async (type) => {
         if (!currentUser?.uid) return;
-        let updatedLikes = [...item.likes];
-        let updatedDislikes = [...item.dislikes];
+        let updatedLikes = [...(item.likes || [])];
+        let updatedDislikes = [...(item.dislikes || [])];
 
         if (type === 'upvote') {
             if (userVote === 'up') {
@@ -89,7 +90,7 @@ const Comments = ({ item, post, setComments }) => {
     }, [currentUser?.uid, item?.senderUid]);
 
     useEffect(() => {
-        if (item.likes.includes(currentUser?.uid)) {
+        if (item.likes && item.likes.includes(currentUser?.uid)) {
             setUserVote('up');
         } else if (item.dislikes && item.dislikes.includes(currentUser?.uid)) {
             setUserVote('down');
@@ -105,19 +106,18 @@ const Comments = ({ item, post, setComments }) => {
                         <div className='displayName'>{name ? name : <div className='nameSkeleton skeleton'></div>}</div>
                         <span>{item.time ? item.time : "N/A"}</span>
                     </div>
-                    <div className="dropdown">
-                        <FontAwesomeIcon icon={faEllipsis} onClick={toggleDropdown} className='threeDots' />
-                        {dropdown && (
-                            <div className="dropdownContent">
-                                <p><FontAwesomeIcon icon={faFlag} />Report</p>
-                                {item.senderUid === currentUser?.uid && (
+                    {item.senderUid === currentUser?.uid && (
+                        <div className="dropdown">
+                            <FontAwesomeIcon icon={faEllipsis} onClick={toggleDropdown} className='threeDots' />
+                            {dropdown && (
+                                <div className="dropdownContent">
                                     <p onClick={handleDelete}><FontAwesomeIcon icon={faTrash} />Delete</p>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
-                <div className='discussionText' dangerouslySetInnerHTML={{ __html: item.content }}></div>
+                <div className='discussionText' dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.content || "") }}></div>
                 <div className='discussionStatistics'>
                     <div className='voteCounter'>
                         <FontAwesomeIcon
@@ -125,7 +125,7 @@ const Comments = ({ item, post, setComments }) => {
                             className={userVote === 'up' ? 'active' : ''}
                             onClick={() => handleVote('upvote')}
                         />
-                        <p>{item.likes.length}</p>
+                        <p>{item.likes?.length || 0}</p>
                         <FontAwesomeIcon
                             icon={faArrowDown}
                             className={userVote === 'down' ? 'active' : ''}
