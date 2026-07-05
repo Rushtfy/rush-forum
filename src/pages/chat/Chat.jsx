@@ -15,7 +15,7 @@ import './chat.scss';
 const Chat = () => {
     const [username, setUsername] = useState("");
     const [user, setUser] = useState(null);
-    const [chats, setChats] = useState([]);
+    const [chats, setChats] = useState({});
     const [messages, setMessages] = useState([]);
     const [text, setText] = useState("");
     const [img, setImg] = useState(null);
@@ -25,15 +25,18 @@ const Chat = () => {
     const { data, dispatch } = useContext(ChatContext);
 
     const handleSearch = async () => {
-        const q = query(collection(db, "users"), where("displayName", "==", username));
+        if (!username.trim()) return;
+        const q = query(collection(db, "users"), where("displayName", "==", username.trim()));
 
         try {
             const querySnapshot = await getDocs(q);
+            let found = null;
             querySnapshot.forEach((doc) => {
-                setUser(doc.data());
+                if (doc.data().uid !== currentUser.uid) found = doc.data();
             });
+            setUser(found);
         } catch (error) {
-            alert("Error searching for user:", error.message);
+            alert("Error searching for user: " + error.message);
         }
     };
 
@@ -67,6 +70,11 @@ const Chat = () => {
                     [combinedId + ".date"]: serverTimestamp()
                 });
 
+                const otherUserChats = await getDoc(doc(db, "userChats", user.uid));
+                if (!otherUserChats.exists()) {
+                    await setDoc(doc(db, "userChats", user.uid), {});
+                }
+
                 await updateDoc(doc(db, "userChats", user.uid), {
                     [combinedId + ".userInfo"]: {
                         "uid": currentUser.uid,
@@ -75,8 +83,11 @@ const Chat = () => {
                     },
                     [combinedId + ".date"]: serverTimestamp()
                 });
-                setUser(null);
             }
+
+            dispatch({ type: "CHANGE_USER", payload: { uid: user.uid, displayName: user.displayName, photoURL: user.photoURL || "" } });
+            setUser(null);
+            setUsername("");
         } catch (error) {
             console.log("Something went wrong:", error);
         }
@@ -88,6 +99,8 @@ const Chat = () => {
 
     const handleSend = async () => {
         if (isSending) return;
+        if (!data.chatId || data.chatId === "null") return;
+        if (!text.trim() && !img) return;
         setIsSending(true);
         try {
             if (img) {
@@ -124,16 +137,18 @@ const Chat = () => {
                 });
             }
 
+            const lastMessageText = text.trim() || "📷 Photo";
+
             await updateDoc(doc(db, "userChats", currentUser.uid), {
                 [data.chatId + ".lastMessage"]: {
-                    text
+                    text: lastMessageText
                 },
                 [data.chatId + ".date"]: serverTimestamp()
             });
 
             await updateDoc(doc(db, "userChats", data.user.uid), {
                 [data.chatId + ".lastMessage"]: {
-                    text
+                    text: lastMessageText
                 },
                 [data.chatId + ".date"]: serverTimestamp()
             });
@@ -151,7 +166,7 @@ const Chat = () => {
     useEffect(() => {
         const getChats = () => {
             const unsub = onSnapshot(doc(db, "userChats", currentUser.uid), (doc) => {
-                setChats(doc.data());
+                setChats(doc.data() || {});
             });
 
             return () => {
@@ -163,8 +178,11 @@ const Chat = () => {
     }, [currentUser.uid]);
 
     useEffect(() => {
+        if (!data.chatId || data.chatId === "null") return;
+
+        setMessages([]);
         const unsub = onSnapshot(doc(db, "chats", data.chatId), (doc) => {
-            doc.exists() && setMessages(doc.data().messages);
+            doc.exists() && setMessages(doc.data().messages || []);
         });
 
         return () => {
@@ -181,7 +199,7 @@ const Chat = () => {
                             <h2>RUSHCHAT</h2>
                         </div>
                         <div className='chatSearchUser'>
-                            <input type="text" placeholder='Find a user' onKeyDown={handleKey} onChange={(e) => setUsername(e.target.value)} />
+                            <input type="text" placeholder='Find a user' value={username} onKeyDown={handleKey} onChange={(e) => setUsername(e.target.value)} />
                             {user && (
                                 <div className='user' onClick={handleSelect}>
                                     <img src={user?.photoURL ? user?.photoURL : defUser} alt="profile picture" />
@@ -190,7 +208,7 @@ const Chat = () => {
                             )}
                         </div>
                         <div className='chats'>
-                            {Object.entries(chats)?.sort((a, b) => b[1].date - a[1].date).map(chat => (
+                            {Object.entries(chats).filter(chat => chat[1]?.userInfo).sort((a, b) => (b[1].date?.seconds || 0) - (a[1].date?.seconds || 0)).map(chat => (
                                 <div className='userChat' key={chat[0]} onClick={() => handleSelectUser(chat[1].userInfo)}>
                                     <img src={chat[1].userInfo.photoURL ? chat[1].userInfo.photoURL : defUser} alt="profile picture" />
                                     <div className='userChatInfo'>
@@ -207,12 +225,24 @@ const Chat = () => {
                         </div>
                         <div className='chatMessagesField'>
                             <div className='chatField'>
-                                {messages.map(m => (
-                                    <MessageModel message={m} key={m.id} />
-                                ))}
+                                {(!data.chatId || data.chatId === "null") ? (
+                                    <p style={{ padding: '24px', opacity: 0.6, textAlign: 'center' }}>
+                                        Select a chat or find a user to start messaging.
+                                    </p>
+                                ) : (
+                                    messages.map(m => (
+                                        <MessageModel message={m} key={m.id} />
+                                    ))
+                                )}
                             </div>
                             <div className='inputField'>
-                                <input type="text" placeholder='Message...' onChange={(e) => setText(e.target.value)} value={text} />
+                                <input
+                                    type="text"
+                                    placeholder='Message...'
+                                    onChange={(e) => setText(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                                    value={text}
+                                />
                                 <div className='chatMedia'>
                                     <input type="file" style={{ display: "none" }} id="file" onChange={(e) => setImg(e.target.files[0])} />
                                     <label htmlFor="file">

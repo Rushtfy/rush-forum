@@ -17,7 +17,6 @@ const Sidebar = () => {
 
     const goCategoriesPostPage = (tag) => {
         navigate(`/category/${tag}`);
-        window.location.reload();
     }
 
     useEffect(() => {

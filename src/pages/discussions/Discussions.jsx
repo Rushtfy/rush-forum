@@ -38,7 +38,7 @@ const Discussions = () => {
                             postsArray.push(...Object.values(doc.data()));
                         });
 
-                        postsArray.sort((a, b) => b.likes.length - a.likes.length);
+                        postsArray.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
                         setPosts(postsArray);
                     } catch (error) {
                         console.log("Something went wrong:", error);
